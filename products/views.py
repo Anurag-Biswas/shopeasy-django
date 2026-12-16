@@ -1,5 +1,6 @@
 from django.views.decorators.http import require_GET, require_http_methods
 from django.http import HttpRequest, Http404, HttpResponseBadRequest
+from products.models import Product
 from django.http.response import JsonResponse
 from django.shortcuts import render
 
@@ -38,18 +39,15 @@ def product_list(request: HttpRequest):
     )
 
 def product_details(request, pk):
-    data = {}
+    try:
+         qs = Product.objects.get(pk=pk)
+    except Product.DoesNotExist:
+         raise Http404("Not Found")
 
-    for i in temp_data:
-        if i["id"] == pk:
-            data = i
-            break
-
-    
     return render(
         request,
         "products/product_details.html",
-        {"data": data}
+        {"data": qs},
     )
 
 def product_json(request, pk:int):
