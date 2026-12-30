@@ -1,98 +1,62 @@
-from django.views.decorators.http import require_GET, require_http_methods
-from django.http import HttpRequest, Http404, HttpResponseBadRequest
-from products.models import Product
-from django.http.response import JsonResponse
+import math
+from django.http.request import HttpRequest
+from django.http.response import Http404, HttpResponseBadRequest
 from django.shortcuts import render
 
-temp_data = [
-    {"id": 1, "name": "Pen", "price": 23.45, "stock": 34},
-    {"id": 2, "name": "Pencil", "price": 2, "stock": 4},
-    {"id": 3, "name": "Bottle", "price": 235, "stock": 3},
-    {"id": 4, "name": "Cards", "price": 34, "stock": 65},
-    {"id": 5, "name": "Paper", "price": 56, "stock": 76},
-    {"id": 6, "name": "Foil", "price": 67, "stock": 21},
-    {"id": 7, "name": "Tape", "price": 45, "stock": 0},
-    {"id": 8, "name": "Erasers", "price": 23, "stock": 27},
-    {"id": 9, "name": "Ruler", "price": 2.45, "stock": 60},
-]
+from products.models import Product
 
-@require_http_methods(["GET", "POST"])
-def product_list(request: HttpRequest):
-    if request.POST:
-        # TODO : add a temp data to the temp_data list
-        # but this data should be coming from POST JSON body.
-         return
-    
-    data = temp_data[:]
-    max_price = request.GET.get("max_price")
+PAGE_SIZE =5
+
+def get_products(request: HttpRequest):
+    q = request.GET
+
+    max_price = q.get("max_price")
+    page = int(q.get("page", "1").strip())
+    search = q.get("q", "").strip().casefold()
    
+    qs = Product.objects.select_related("category").order_by("id")
 
     if max_price:
-         for  pr in temp_data:
-              if int(pr["price"]) > float(max_price):
-                   data.remove(pr)
-    
+        try:
+            qs = qs.filter(price__lte=float(max_price))
+        except ValueError:
+            return HttpResponseBadRequest("max_price must be a number")
+
+    if search:
+        qs = qs.filter(name__contains=search)
+
+    total = qs.count()    
+    start = (page - 1) * PAGE_SIZE
+    end = page * PAGE_SIZE
+    qs = qs[start:end]
+
+    result = list(qs.values("id", "name", "price", "stock", "category__name"))
+
     return render(
         request,
-        "products/product_list.html",
-        {"products": data},
+        "products/home.html",
+        {
+            "products": result,
+            "page": {
+                "prev": max(page - 1, 1),
+                "next": min(page + 1, math.ceil(total / PAGE_SIZE)),
+            },
+        },
     )
 
-def product_details(request, pk):
+
+def details(request: HttpRequest, pk: int):
     try:
-         qs = Product.objects.get(pk=pk)
+        qs = Product.objects.get(pk=pk)
     except Product.DoesNotExist:
-         raise Http404("Not Found")
+        raise Http404(f"Product not found")
 
     return render(
-        request,
-        "products/product_details.html",
-        {"data": qs},
-    )
-
-def product_json(request, pk:int):
-    data = {}
-
-    for i in temp_data:
-        if i["id"] == pk:
-            data = i
-            break
-
-    if not data:
-            return JsonResponse(
-                {
-                    "error": f"Product with ID: '{pk}' does not exist.",
-                    "status_code": 404,
-                }
-            )
-    
-
-    return JsonResponse({
-        "id": data["id"],
-        "name": data["name"],
-        "price": data["price"],
-        "stock": data["stock"],
-    })
-
-@require_GET
-def product_search(request: HttpRequest):
-    query = request.GET.get("q")
-
-    if not query:
-        raise HttpResponseBadRequest("Please provide a query")
-
-    q = query.strip()
-
-    try:
-        data = next(
-            (x for x in temp_data
-             if x["name"].casefold() == q.casefold())
+            request,
+            "products/details.html",
+            {"data": qs},
         )
-    except Exception:
-        raise Http404(f"{q} does not exist")
 
-    return render(
-        request,
-        "products/product_details.html",
-        {"data": data},
-    )
+
+
+

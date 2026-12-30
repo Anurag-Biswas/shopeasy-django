@@ -2,12 +2,11 @@ from django.urls import path
 
 from . import views
 
+app_name = "products"
 
 urlpatterns = [
-    # localhost:8000/products/a/b/c/d
-    path("", views.product_list, name ="list"),
-    path("<int:pk>/", views.product_details, name ="details"),
-    path("search/", views.product_search, name = "search"),
-    path("api/<int:pk>/", views.product_json, name ="json"),
+    # http://localhost:8000/products/
+    path("", views.get_products, name ="list"),
+    path("<int:pk>/", views.details, name ="details"),
 ]
-app_name = "products"
+

@@ -1,9 +1,0 @@
-<h1>Products</h1>
-<ul>
-    {% for p in products %}
-    <li>
-        <a href="{% url 'products:details' p.id %}">
-            {{p.id}}: {{p.name}} - ${{p.price}} [{{p.stock}}]
-    </li>
-    {% endfor %}
-</ul>

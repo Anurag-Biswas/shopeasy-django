@@ -1,0 +1,16 @@
+<h1>Products</h1>
+<ul>
+    {% for p in products %}
+    <li>
+        <a href="{% url 'products:details' p.id %}">
+            {{p.id}}. {{p.name}} ({{ p.category__name }}) - ${{p.price}} [{{p.stock}}]
+        </a>
+    <li>
+    {% endfor %}
+</ul>
+
+<div>
+    <a href="{% url 'products:list' %}?page={{ page.prev }}">Prev</a>
+    <a href="{% url 'products:list' %}">Home</a>
+    <a href="{% url 'products:list' %}?page={{page.next}}">Next</a>
+</div>
